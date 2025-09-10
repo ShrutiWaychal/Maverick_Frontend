@@ -15,10 +15,16 @@ class AccountClosureRequestService {
   getRequestsByAccountId(accountId) {
     return http.get(`/closure-requests/getByAccount/${accountId}`);
   }
+
+  // Employee/Admin: Approve closure
+  approveClosure(requestId) {
+    return http.put(`/closure-requests/approve/${requestId}`);
+  }
+
+  // Employee/Admin: Reject closure
+  rejectClosure(requestId) {
+    return http.put(`/closure-requests/reject/${requestId}`);
+  }
 }
 
 export default new AccountClosureRequestService();
-
-
-
-

@@ -70,7 +70,17 @@ export default function CustomerProfile() {
                 {success && <Alert variant="success">{success}</Alert>}
                 <Form onSubmit={handleSubmit}>
                   <Row>
-                    <Col md={6}><Form.Group className="mb-3"><Form.Label>Username (Read-Only)</Form.Label><Form.Control type="text" value={formData.username} disabled /></Form.Group></Col>
+                  <Col md={6}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Name (Read-Only)</Form.Label>
+                      <Form.Control 
+                        type="text" 
+                        value={formData.name || formData.username.split("@")[0]} 
+                        disabled 
+                      />
+                    </Form.Group>
+                  </Col>
+
                     <Col md={6}><Form.Group className="mb-3"><Form.Label>Email (Read-Only)</Form.Label><Form.Control type="email" value={formData.email} disabled /></Form.Group></Col>
                     <Col md={6}><Form.Group className="mb-3"><Form.Label>Date of Birth</Form.Label><Form.Control type="date" name="dob" value={formData.dob} onChange={handleChange} required /></Form.Group></Col>
                     <Col md={6}><Form.Group className="mb-3"><Form.Label>Gender</Form.Label><Form.Select name="gender" value={formData.gender} onChange={handleChange} required><option value="">Select...</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></Form.Select></Form.Group></Col>

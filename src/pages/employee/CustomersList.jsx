@@ -5,22 +5,39 @@ import DataTable from "../../components/common/DataTable";
 import SpinnerOverlay from "../../components/widgets/SpinnerOverlay";
 import UserForm from "../../components/forms/UserForm"; 
 import UserService from "../../services/UserService";
+import AccountService from "../../services/AccountService";
+import { Form } from "react-bootstrap";
 
 export default function CustomersList() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchKeyword, setSearchKeyword] = useState("");
-
+  const [customerTypeFilter, setCustomerTypeFilter] = useState("all"); // all / registered / account
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // Fetch all customers and their account count
   const fetchAllCustomers = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const response = await UserService.getAllUsers();
-      const filteredCustomers = response.data.filter((user) => user.role === "CUSTOMER");
-      setCustomers(filteredCustomers);
+      const customersOnly = response.data.filter(u => u.role === "CUSTOMER");
+
+      // Fetch account count for each customer
+      const customersWithAccountCount = await Promise.all(
+        customersOnly.map(async user => {
+          try {
+            const accountsResponse = await AccountService.getAccountsByUserId(user.userId);
+            return { ...user, accountCount: accountsResponse.data.length };
+          } catch (err) {
+            console.error("Failed to fetch accounts for user", user.userId, err);
+            return { ...user, accountCount: 0 };
+          }
+        })
+      );
+
+      setCustomers(customersWithAccountCount);
     } catch (err) {
       console.error("Failed to fetch customers:", err);
       setError("Could not retrieve the list of customers.");
@@ -33,6 +50,7 @@ export default function CustomersList() {
     fetchAllCustomers();
   }, [fetchAllCustomers]);
 
+  // Search functionality
   const handleSearch = async () => {
     if (!searchKeyword.trim()) {
       fetchAllCustomers();
@@ -42,9 +60,22 @@ export default function CustomersList() {
     setError("");
     try {
       const response = await UserService.searchCustomers(searchKeyword);
-      setCustomers(response.data);
+      const filtered = response.data.filter(u => u.role === "CUSTOMER");
+      
+      const customersWithAccountCount = await Promise.all(
+        filtered.map(async user => {
+          try {
+            const accountsResponse = await AccountService.getAccountsByUserId(user.userId);
+            return { ...user, accountCount: accountsResponse.data.length };
+          } catch {
+            return { ...user, accountCount: 0 };
+          }
+        })
+      );
+
+      setCustomers(customersWithAccountCount);
     } catch (err) {
-      console.error("Failed to search customers:", err);
+      console.error("Search failed:", err);
       setError("Search failed or no customers found.");
       setCustomers([]);
     } finally {
@@ -52,12 +83,13 @@ export default function CustomersList() {
     }
   };
 
+  // Save new customer
   const handleSaveCustomer = async (customerData) => {
     setLoading(true);
     try {
       await UserService.createUser(customerData);
-      setIsModalOpen(false); 
-      fetchAllCustomers(); 
+      setIsModalOpen(false);
+      fetchAllCustomers();
     } catch (err) {
       console.error("Failed to create customer:", err);
       alert("Failed to create customer: " + (err.response?.data?.message || "Please try again."));
@@ -65,58 +97,81 @@ export default function CustomersList() {
     }
   };
 
+  // Filter customers by type
+  const filteredCustomers = customers.filter(user => {
+    if (customerTypeFilter === "all") return true;
+    if (customerTypeFilter === "registered") return user.accountCount === 0;
+    if (customerTypeFilter === "account") return user.accountCount > 0;
+  });
+
+  // DataTable columns
   const columns = [
-    { header: "Username", accessor: "username", key: "username" },
+    { header: "Name", key: "name", render: user => user.name || user.username.split('@')[0] },
     { header: "Email", accessor: "email", key: "email" },
-    { header: "Contact Number", accessor: "contactNumber", key: "contactNumber" },
-    { header: "Address", accessor: "address", key: "address" },
+    { header: "Contact Number", accessor: "contactNumber", key: "contactNumber",render: user => user.contactNumber || "-" },
+    { header: "Address", accessor: "address", key: "address",render: user => user.address || "-"  },
     { header: "Status", accessor: "status", key: "status" },
+    { header: "Customer Type", key: "customerType", render: user => user.accountCount > 0 ? "Account Customer" : "Registered Customer" },
   ];
 
   return (
     <AppLayout>
       {loading && <SpinnerOverlay />}
+
       <PageHeader
         title="Customer Management"
         description="View and onboard new customers."
       />
 
       <div className="card m-4">
-        <div className="card-header d-flex justify-content-between align-items-center">
-          <div className="input-group" style={{ maxWidth: "400px" }}>
+        <div className="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+          
+          <div className="d-flex align-items-center gap-2">
             <input
               type="text"
-              className="form-control"
-              placeholder="Search by name, email..."
+              className="form-control form-control-sm"
+              placeholder="Search by name or email..."
               value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              onChange={e => setSearchKeyword(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSearch()}
+              style={{ width: "250px" }}
             />
-            <button className="btn btn-primary" onClick={handleSearch}>Search</button>
+            <button className="btn btn-primary btn-sm" onClick={handleSearch}>Search</button>
+
+            <Form.Select
+              size="sm"
+              value={customerTypeFilter}
+              onChange={e => setCustomerTypeFilter(e.target.value)}
+              style={{ width: "180px" }}
+            >
+              <option value="all">All Customers</option>
+              <option value="registered">Registered Only</option>
+              <option value="account">Account Customers</option>
+            </Form.Select>
           </div>
-          {/* Add New Customer Button */}
-          <button className=" btn btn-primary" onClick={() => setIsModalOpen(true)}>
-            <i className="bi bi-plus-lg"></i> Add New Customer
+
+          <button className="btn btn-primary btn-sm" onClick={() => setIsModalOpen(true)}>
+            <i className="bi bi-plus-lg me-1"></i> Add New Customer
           </button>
+
         </div>
+
         <div className="card-body">
           {error ? (
             <div className="alert alert-danger">{error}</div>
           ) : (
-            <DataTable columns={columns} data={customers} />
+            <DataTable columns={columns} data={filteredCustomers} rowsPerPage={10} />
           )}
         </div>
       </div>
-      
-      {/* Conditionally render the UserForm in a modal */}
+
       {isModalOpen && (
         <UserForm
           onSubmit={handleSaveCustomer}
           onCancel={() => setIsModalOpen(false)}
-          restrictToCustomer={true} // This new prop hides the Role field
+          restrictToCustomer={true} // hides Role selection
         />
       )}
-      
     </AppLayout>
   );
 }

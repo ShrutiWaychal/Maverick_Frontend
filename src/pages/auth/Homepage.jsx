@@ -20,7 +20,7 @@ export default function Homepage() {
       {/* Hero Section */}
       <main className="flex-grow-1 d-flex flex-column justify-content-center align-items-center text-center px-4"
             style={{ 
-              background: "linear-gradient(to right, #007bff, #00c6ff)", 
+              background: "linear-gradient(to right, #007bff, #265a81ff)", 
               color: "#fff",
               height: "70vh"
             }}>

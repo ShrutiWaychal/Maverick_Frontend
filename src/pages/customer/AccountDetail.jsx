@@ -57,7 +57,7 @@ export default function AccountDetail() {
       amount: parseFloat(amount),
       transactionDate: new Date().toISOString().split('T')[0], // format: YYYY-MM-DD
       transactionType: type.toUpperCase(), // "DEPOSIT" or "WITHDRAWAL"
-      description: `Customer ${type}`
+      description: type.toUpperCase(),
     };
 
     try {
@@ -101,16 +101,39 @@ export default function AccountDetail() {
         {success && <Alert variant="success">{success}</Alert>}
 
         {account && (
-          <div className="card mb-4 shadow-sm">
-            <div className="card-body">
-              <Row>
-                  <Col><p className="text-muted mb-1">Account Number</p><h5>{account.accountNumber}</h5></Col>
-                  <Col><p className="text-muted mb-1">Status</p><h5><span className={`badge bg-success`}>{account.status}</span></h5></Col>
-                  <Col className="text-md-end"><p className="text-muted mb-1">Current Balance</p><h3 className="fw-bold">₹{account.balance?.toFixed(2)}</h3></Col>
-              </Row>
-            </div>
-          </div>
-        )}
+  <div className="card mb-4 shadow-sm">
+    <div className="card-body">
+      <Row>
+
+        <Col>
+          <p className="text-muted mb-1">Current Balance</p>
+          <h3 className="fw-bold">₹{account.balance?.toFixed(2)}</h3>
+        </Col>
+      </Row>
+      <Row className="mt-2">
+        <Col>
+          <p className="text-muted mb-1">Account Number</p>
+          <h5>{account.accountNumber}</h5>
+        </Col>
+                        <Col>
+          <p className="text-muted mb-1">Branch Name</p>
+          <h5>{account.branchName}</h5>
+        </Col>
+        <Col>
+          <p className="text-muted mb-1">Status</p>
+          <h5><span className={`badge bg-success`}>{account.status}</span></h5>
+        </Col>
+        <Col>
+          <p className="text-muted mb-1">IFSC Code</p>
+          <h5>{account.ifscCode}</h5>
+        </Col>
+
+      </Row>
+    </div>
+  </div>
+)}
+
+      
 
         <div className="card mb-4 shadow-sm">
           <div className="card-body">
@@ -120,8 +143,8 @@ export default function AccountDetail() {
                 <Form.Control type="number" placeholder="Enter amount" value={amount} onChange={(e) => setAmount(e.target.value)} min="1" disabled={loading} />
               </Col>
               <Col md={8} className="d-flex gap-2">
-                <Button variant="success" onClick={() => handleTransaction('Deposit')} disabled={loading || !amount}>Deposit</Button>
-                <Button variant="danger" onClick={() => handleTransaction('Withdrawal')} disabled={loading || !amount}>Withdraw</Button>
+                <Button variant="success" onClick={() => handleTransaction('DEPOSIT')} disabled={loading || !amount}>Deposit</Button>
+                <Button variant="danger" onClick={() => handleTransaction('WITHDRAWAL')} disabled={loading || !amount}>Withdraw</Button>
               </Col>
             </Row>
           </div>

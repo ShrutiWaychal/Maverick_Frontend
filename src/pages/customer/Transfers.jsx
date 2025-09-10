@@ -83,11 +83,11 @@ export default function Transfers() {
     // --- Prepare Transaction DTO ---
     const transactionDTO = {
       accountId: parseInt(fromAccountId),
-      transactionType: "Transfer",
+      transactionType: "TRANSFER",
       amount: parseFloat(amount),
       beneficiaryAccountNumber: selectedBeneficiary.accountNumber,
-      description: formData.description,
       transactionDate: new Date().toISOString().split('T')[0], // Today's date
+       description: formData.description || `Transfer to ${selectedBeneficiary.accountNumber}`
     };
 
     try {

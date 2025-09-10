@@ -1,10 +1,9 @@
-
 import axios from "axios";
 
 const http = axios.create({
-  baseURL: "http://localhost:8080/api",
+  baseURL: "ec2-13-60-18-209.eu-north-1.compute.amazonaws.com",
   headers: {
-    "Content-Type": "application/json",
+    "Content-type": "application/json",
   },
 });
 

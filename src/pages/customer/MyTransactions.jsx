@@ -40,7 +40,7 @@ export default function MyTransactions() {
     loadData();
   }, []);
 
-  // Memoized value to avoid re-calculating on every render
+  
   const accountMap = useMemo(() => {
     return accounts.reduce((map, account) => {
       map[account.accountId] = account.accountNumber;

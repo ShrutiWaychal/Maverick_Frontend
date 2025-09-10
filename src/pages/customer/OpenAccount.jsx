@@ -1,11 +1,14 @@
+// File: src/components/pages/OpenAccount.jsx
+
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "../../components/layout/AppLayout";
+import SpinnerOverlay from "../../components/widgets/SpinnerOverlay";
+import BranchService from "../../services/BranchService";
+import UserService from "../../services/UserService";
+import AccountRequestService from "../../services/AccountRequestService";
 import PageHeader from "../../components/layout/PageHeader";
 import { Form, Button, Row, Col, Alert, Spinner } from "react-bootstrap";
-import BranchService from "../../services/BranchService";
-import AccountRequestService from "../../services/AccountRequestService";
-import UserService from "../../services/UserService";
-import SpinnerOverlay from "../../components/widgets/SpinnerOverlay"; // Add this import
 
 export default function OpenAccount() {
   const [branches, setBranches] = useState([]);
@@ -13,33 +16,40 @@ export default function OpenAccount() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [formData, setFormData] = useState({ accountType: "Savings", ifscCode: "" });
-  const [userId, setUserId] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
+    // Check if a token exists in local storage
+    const token = localStorage.getItem("token");
+    if (!token) {
+      // Redirect to the login page if the user is not authenticated
+      navigate("/login");
+      return;
+    }
+
     const fetchPrerequisites = async () => {
+      setError("");
+      setSuccess("");
+      setLoading(true);
       try {
-        const [branchesRes, profileRes] = await Promise.all([
-          BranchService.getAllBranches(),
-          UserService.getMyProfile(),
-        ]);
+        const branchesRes = await BranchService.getAllBranches();
         setBranches(branchesRes.data);
-        setUserId(profileRes.data.userId);
       } catch (err) {
-        setError("Could not load the necessary information for this page.");
+        setError(err.response?.data?.message || "Could not load the necessary information for this page.");
       } finally {
         setLoading(false);
       }
     };
     fetchPrerequisites();
-  }, []);
+  }, [navigate]);
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
     setSuccess("");
+    setLoading(true);
 
     if (!formData.accountType || !formData.ifscCode) {
       setError("Please select both an account type and a branch.");
@@ -49,12 +59,10 @@ export default function OpenAccount() {
 
     try {
       const requestData = {
-        userId: userId,
         accountType: formData.accountType,
         ifscCode: formData.ifscCode,
       };
-      
-      await AccountRequestService.submitRequest(requestData);
+      await AccountRequestService.submitAccountRequest(requestData);
       setSuccess("Your account request has been submitted successfully! An employee will review it shortly.");
       setFormData({ accountType: "Savings", ifscCode: "" });
     } catch (err) {
@@ -66,9 +74,12 @@ export default function OpenAccount() {
 
   const isFormDisabled = success !== "";
 
+  if (loading || branches.length === 0) {
+    return <SpinnerOverlay />;
+  }
+
   return (
     <AppLayout>
-      {loading && <SpinnerOverlay />}
       <PageHeader
         title="Open a New Account"
         description="Request a new bank account by selecting your preferred type and branch."
@@ -84,11 +95,11 @@ export default function OpenAccount() {
                 <Form onSubmit={handleSubmit}>
                   <Form.Group className="mb-3">
                     <Form.Label>Account Type</Form.Label>
-                    <Form.Select name="accountType" value={formData.accountType} onChange={handleChange} required disabled={isFormDisabled}>
-                      <option value="Savings">Savings</option>
-                      <option value="Current">Current</option>
-                      <option value="Business">Business</option>
-                    </Form.Select>
+                      <Form.Select name="accountType" value={formData.accountType} onChange={handleChange} required disabled={isFormDisabled}>
+                        <option value="Savings">Savings</option>
+                        <option value="Current">Current</option>
+                        <option value="Business">Business</option>
+                      </Form.Select>
                   </Form.Group>
                   <Form.Group className="mb-3">
                     <Form.Label>Select Branch</Form.Label>
@@ -115,3 +126,4 @@ export default function OpenAccount() {
     </AppLayout>
   );
 }
+

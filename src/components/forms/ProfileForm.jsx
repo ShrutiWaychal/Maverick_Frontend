@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 
 export default function ProfileForm({ initialValues = {}, onSubmit }) {
   const [form, setForm] = useState({
-    username: initialValues.username || "",
+    name: initialValues.name || initialValues.username?.split("@")[0] || "",
     email: initialValues.email || "",
     contactNumber: initialValues.contactNumber || "",
     address: initialValues.address || "",
@@ -20,16 +20,17 @@ export default function ProfileForm({ initialValues = {}, onSubmit }) {
   return (
     <form onSubmit={handleSubmit} className="p-3">
       <div className="mb-3">
-        <label className="form-label">Username</label>
+        <label className="form-label">Name</label>
         <input
           type="text"
           name="username"
           className="form-control"
-          value={form.username}
+          value={form.name}
           onChange={handleChange}
           required
         />
       </div>
+
 
       <div className="mb-3">
         <label className="form-label">Email</label>

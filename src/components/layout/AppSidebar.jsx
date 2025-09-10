@@ -29,7 +29,7 @@ const navLinks = {
     { label: "Loan Applications", href: "/admin/loan-applications", icon: <BsFileEarmarkTextFill /> },
     { label: "Transactions", href: "/admin/transactions", icon: <BsArrowLeftRight /> },
     { label: "Closure Requests", href: "/admin/closures", icon: <BsDoorClosedFill /> },
-    { label: "Audit Logs", href: "/admin/audit-logs", icon: <BsClockHistory /> },
+    
   ],
   EMPLOYEE: [
     { label: "Dashboard", href: "/employee/dashboard", icon: <BsHouseDoorFill /> },
@@ -49,9 +49,7 @@ const navLinks = {
     { label: "Close Account", href: "/customer/account-closure", icon: <BsDoorClosedFill /> },
     { label: "Transactions", href: "/customer/transactions", icon: <BsListCheck /> }, // full history
     { label: "Profile", href: "/customer/profile", icon: <BsPersonCircle /> },        // view/update personal info
-    { label: "Support", href: "/customer/support", icon: <BsHeadset /> },             // raise service requests
-    { label: "Settings", href: "/customer/settings", icon: <BsGearFill /> },
-    // The problematic line has been removed from here.
+
   ],
 };
 

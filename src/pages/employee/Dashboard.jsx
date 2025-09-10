@@ -1,124 +1,140 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AppLayout from "../../components/layout/AppLayout";
 import PageHeader from "../../components/layout/PageHeader";
 import SpinnerOverlay from "../../components/widgets/SpinnerOverlay";
-import { Link } from "react-router-dom";
-
-
 import UserService from "../../services/UserService";
+import AccountService from "../../services/AccountService";
 import LoanApplicationService from "../../services/LoanApplicationService";
-import AccountClosureService from "../../services/AccountClosureService";
+import TransactionService from "../../services/TransactionService";
 
-export default function EmployeeDashboard() {
+export default function AdminDashboard() {
   const [stats, setStats] = useState({
-    customerCount: 0,
+    totalUsers: 0,
+    totalAccounts: 0,
     pendingLoans: 0,
-    pendingClosures: 0,
+    totalTransactions: 0,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
+    const fetchStats = async () => {
       try {
-       
         const [
           usersResponse,
+          activeAccountsResponse,
           pendingLoansResponse,
-          pendingClosuresResponse,
+          transactionsResponse,
         ] = await Promise.all([
-          UserService.getAllUsers(), 
+          UserService.getAllUsers(),
+          AccountService.getAccountsByStatus("Active"),
           LoanApplicationService.getApplicationsByStatus("Pending"),
-          AccountClosureService.getRequestsByStatus("Pending"),
+          TransactionService.getAllTransactions(),
         ]);
 
-
-        const customers = usersResponse.data.filter(user => user.role === 'CUSTOMER');
-
-
         setStats({
-          customerCount: customers.length,
+          totalUsers: usersResponse.data.length,
+          totalAccounts: activeAccountsResponse.data.length,
           pendingLoans: pendingLoansResponse.data.length,
-          pendingClosures: pendingClosuresResponse.data.length,
+          totalTransactions: transactionsResponse.data.length,
         });
-
       } catch (err) {
-        console.error("Failed to load employee dashboard data:", err);
-        setError("Could not load dashboard data. Please try again.");
+        console.error("Failed to fetch dashboard stats:", err);
+        if (err.response) {
+          setError(`Error ${err.response.status}: ${err.response.data.message || 'Could not load data.'}`);
+        } else if (err.request) {
+          setError("Network Error: Could not connect to the server. Is it running?");
+        } else {
+          setError("An unexpected error occurred. Please try again later.");
+        }
       } finally {
         setLoading(false);
       }
     };
 
-    fetchDashboardData();
-  }, []); 
+    fetchStats();
+  }, []);
 
-  if (loading) {
-    return <SpinnerOverlay />;
-  }
+  if (loading) return <SpinnerOverlay />;
 
   return (
     <AppLayout>
       <PageHeader
-        title="Employee Dashboard"
-        description="Overview of customer activities and pending tasks."
+        title="Admin Dashboard"
+        description="Quick overview of key bank metrics."
       />
 
-      {error ? (
-        <div className="alert alert-danger mx-4">{error}</div>
-      ) : (
-        <div className="row g-4 px-4">
-          
-          {/* Card for Total Customers */}
-          <div className="col-md-4">
-            <div className="card shadow-sm h-100">
-              <div className="card-body">
-                <h6 className="card-subtitle mb-2 text-muted">Total Customers</h6>
-                <div className="d-flex align-items-center">
-                  <i className="bi bi-people-fill fs-1 text-primary me-3"></i>
-                  <h2 className="card-title display-4 fw-bold">{stats.customerCount}</h2>
+      <div className="px-4 row g-3">
+        {error ? (
+          <div className="alert alert-danger">
+            <strong>Failed to Load Dashboard</strong><br />
+            {error}
+          </div>
+        ) : (
+          <>
+            {/* Total Users Card */}
+            <div className="col-md-3">
+              <div className="card shadow-sm">
+                <div className="card-body">
+                  <h6 className="text-muted">Total Users</h6>
+                  <h3>{stats.totalUsers}</h3>
+                </div>
+                <div className="card-footer bg-white border-0">
+                  <Link to="/admin/users" className="btn btn-outline-primary btn-sm">
+                    Manage Users
+                  </Link>
                 </div>
               </div>
-              <div className="card-footer bg-white border-0">
-                  <Link to="/employee/customers" className="btn btn-outline-primary btn-sm">Manage Customers</Link>
-              </div>
             </div>
-          </div>
 
-          {/* Card for Pending Loan Applications */}
-          <div className="col-md-4">
-            <div className="card shadow-sm h-100">
-              <div className="card-body">
-                <h6 className="card-subtitle mb-2 text-muted">Pending Loan Apps</h6>
-                <div className="d-flex align-items-center">
-                  <i className="bi bi-hourglass-split fs-1 text-warning me-3"></i>
-                  <h2 className="card-title display-4 fw-bold">{stats.pendingLoans}</h2>
+            {/* Active Accounts Card */}
+            <div className="col-md-3">
+              <div className="card shadow-sm">
+                <div className="card-body">
+                  <h6 className="text-muted">Active Accounts</h6>
+                  <h3>{stats.totalAccounts}</h3>
+                </div>
+                <div className="card-footer bg-white border-0">
+                  <Link to="/admin/accounts" className="btn btn-outline-success btn-sm">
+                    View Accounts
+                  </Link>
                 </div>
               </div>
-               <div className="card-footer bg-white border-0">
-                  <Link to="/employee/loans" className="btn btn-outline-warning btn-sm">Review Loans</Link>
-              </div>
             </div>
-          </div>
 
-          {/* Card for Pending Account Closures */}
-          <div className="col-md-4">
-            <div className="card shadow-sm h-100">
-              <div className="card-body">
-                <h6 className="card-subtitle mb-2 text-muted">Pending Closures</h6>
-                <div className="d-flex align-items-center">
-                  <i className="bi bi-door-closed-fill fs-1 text-danger me-3"></i>
-                  <h2 className="card-title display-4 fw-bold">{stats.pendingClosures}</h2>
+            {/* Pending Loans Card */}
+            <div className="col-md-3">
+              <div className="card shadow-sm">
+                <div className="card-body">
+                  <h6 className="text-muted">Pending Loans</h6>
+                  <h3>{stats.pendingLoans}</h3>
+                </div>
+                <div className="card-footer bg-white border-0">
+                  <Link to="/admin/loan-applications" className="btn btn-outline-warning btn-sm">
+                    Review Loans
+                  </Link>
                 </div>
               </div>
-               <div className="card-footer bg-white border-0">
-                  <Link to="/employee/closures" className="btn btn-outline-danger btn-sm">Review Closures</Link>
+            </div>
+
+            {/* Total Transactions Card */}
+            <div className="col-md-3">
+              <div className="card shadow-sm">
+                <div className="card-body">
+                  <h6 className="text-muted">All Transactions</h6>
+                  <h3>{stats.totalTransactions}</h3>
+                </div>
+                <div className="card-footer bg-white border-0">
+                  <Link to="/admin/transactions" className="btn btn-outline-info btn-sm">
+                    View Transactions
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
-
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </AppLayout>
   );
 }

@@ -96,7 +96,12 @@ export default function UsersList() {
 
   const columns = [
     { header: "User ID", accessor: "userId", key: "userId" },
-    { header: "Username", accessor: "username", key: "username" },
+{ 
+    header: "Name", 
+    accessor: "username", 
+    key: "name",
+    render: (user) => user.username.split("@")[0] // e.g., "david"
+  },
     { header: "Email", accessor: "email", key: "email" },
     { header: "Role", accessor: "role", key: "role" },
     { header: "Status", accessor: "status", key: "status" },

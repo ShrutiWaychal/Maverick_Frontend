@@ -8,19 +8,21 @@ import AccountService from "../../services/AccountService";
 import TransactionService from "../../services/TransactionService";
 import { Link } from "react-router-dom";
 
-export default function AccountsList() {
+export default function EmployeeAccountsList() {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [filterStatus, setFilterStatus] = useState("Active");
 
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [txnType, setTxnType] = useState(null);
   const [amount, setAmount] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
 
-  const fetchAccounts = async (status) => {
+  // Fetch accounts by status
+  const fetchAccounts = useCallback(async (status) => {
     setLoading(true);
+    setError("");
     try {
       const response = await AccountService.getAccountsByStatus(status);
       setAccounts(response.data);
@@ -30,19 +32,20 @@ export default function AccountsList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAccounts(filterStatus);
-  }, [filterStatus]);
+  }, [filterStatus, fetchAccounts]);
 
+  // Handle Deposit / Withdrawal
   const handleTransaction = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     setSuccessMsg("");
 
-    if (parseFloat(amount) <= 0) {
+    if (!amount || parseFloat(amount) <= 0) {
       setError("Amount must be greater than zero.");
       setLoading(false);
       return;
@@ -58,6 +61,7 @@ export default function AccountsList() {
       };
 
       await TransactionService.createTransaction(transactionDTO);
+
       setSuccessMsg(`${txnType} of ₹${amount} for account ${selectedAccount.accountNumber} was successful!`);
 
       setSelectedAccount(null);
@@ -74,60 +78,73 @@ export default function AccountsList() {
   };
 
   const columns = [
-    { key: "accountNumber", label: "Account No" },
-    { key: "userId", label: "Customer ID" },
-    { key: "accountType", label: "Type" },
-    { key: "balance", label: "Balance", render: row => `₹${row.balance.toFixed(2)}` },
-    { key: "branchName", label: "Branch" },
-    { key: "ifscCode", label: "IFSC Code" },
-    { key: "createdAt", label: "Created At", render: (row) => new Date(row.createdAt).toLocaleDateString() },
-    { key: "status", label: "Status" },
-    {
-      key: "actions",
-      label: "Actions",
-      render: row => (
-        <div className="btn-group btn-group-sm">
-          <button
-            className="btn btn-success"
-            onClick={() => { setSelectedAccount(row); setTxnType("Deposit"); setAmount(""); setError(""); setSuccessMsg(""); }}
-          >
-            Deposit
-          </button>
-          <button
-            className="btn btn-danger"
-            onClick={() => { setSelectedAccount(row); setTxnType("Withdrawal"); setAmount(""); setError(""); setSuccessMsg(""); }}
-          >
-            Withdraw
-          </button>
-        </div>
-      ),
+    { header: "Account Number", accessor: "accountNumber", key: "accountNumber" },
+    { header: "Customer ID", accessor: "userId", key: "userId" },
+    { header: "Type", accessor: "accountType", key: "accountType" },
+    { 
+      header: "Balance", 
+      accessor: "balance", 
+      key: "balance", 
+      render: acc => `₹${acc.balance.toFixed(2)}`
     },
+    { header: "Branch", accessor: "branchName", key: "branchName" },
+    { header: "IFSC Code", accessor: "ifscCode", key: "ifscCode" },
+    { 
+      header: "Created At", 
+      accessor: "createdAt", 
+      key: "createdAt", 
+      render: acc => acc.createdAt ? new Date(acc.createdAt).toLocaleDateString() : "-" 
+    },
+    { header: "Status", accessor: "status", key: "status" },
+    // {
+    //   header: "Actions",
+    //   key: "actions",
+    //   render: acc => (
+    //     <div className="btn-group btn-group-sm">
+    //       <button
+    //         className="btn btn-success"
+    //         onClick={() => { setSelectedAccount(acc); setTxnType("Deposit"); setAmount(""); setError(""); setSuccessMsg(""); }}
+    //       >
+    //         Deposit
+    //       </button>
+    //       <button
+    //         className="btn btn-danger"
+    //         onClick={() => { setSelectedAccount(acc); setTxnType("Withdrawal"); setAmount(""); setError(""); setSuccessMsg(""); }}
+    //       >
+    //         Withdraw
+    //       </button>
+    //     </div>
+    //   ),
+    // },
   ];
 
   return (
     <AppLayout>
       {loading && <SpinnerOverlay />}
+
       <main className="container py-4">
         <PageHeader
           title="Customer Accounts"
           description="Manage deposits and withdrawals for all bank accounts."
         >
           <div className="d-flex align-items-center gap-2">
-            <Form.Label className="mb-0">Filter by Status:</Form.Label>
-            <Form.Select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="form-select-sm"
-              style={{ width: "150px" }}
-            >
-              <option value="Active">Active</option>
-              <option value="Closed">Closed</option>
-              <option value="Frozen">Frozen</option>
-            </Form.Select>
+            <div className="d-flex align-items-center gap-2" style={{ width: '250px' }}>
+              <Form.Label htmlFor="statusFilter" className="mb-0">Filter by Status:</Form.Label>
+              <Form.Select
+                id="statusFilter"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className="form-select form-select-sm"
+              >
+                <option value="Active">Active</option>
+                <option value="Closed">Closed</option>
+                <option value="Frozen">Frozen</option>
+              </Form.Select>
+            </div>
+            <Link to="/admin/account-requests" className="btn btn-primary">
+              <i className="bi bi-person-plus-fill me-2"></i> View New Account Requests
+            </Link>
           </div>
-          <Link to="/admin/account-requests" className="btn btn-primary ms-3">
-            <i className="bi bi-person-plus-fill me-2"></i> View New Account Requests
-          </Link>
         </PageHeader>
 
         {error && <Alert variant="danger" className="mx-4">{error}</Alert>}
@@ -135,11 +152,11 @@ export default function AccountsList() {
 
         <div className="card m-4">
           <div className="card-body">
-            <DataTable columns={columns} data={accounts} rowsPerPage={10} />
+            <DataTable columns={columns} data={accounts} rowsPerPage={10} stickyHeader />
           </div>
         </div>
 
-        {/* Transaction Modal */}
+        {/* Transaction Modal
         <Modal show={!!selectedAccount} onHide={() => setSelectedAccount(null)} centered>
           <Form onSubmit={handleTransaction}>
             <Modal.Header closeButton>
@@ -168,7 +185,7 @@ export default function AccountsList() {
               </Button>
             </Modal.Footer>
           </Form>
-        </Modal>
+        </Modal> */}
       </main>
     </AppLayout>
   );
